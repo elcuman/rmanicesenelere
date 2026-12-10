@@ -288,7 +288,7 @@ const mine=ls.get('rb-mine',{});   // kendi eklediklerimizin silme anahtarları
 const store={party:{name:'Rabia',date:'2026-12-17',surprise:false,chosen:null,queen:false},wishes:{},memories:{},plans:{}};
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
-function status(t){$('#status').textContent=t}
+function status(t){const e=$('#status');e.textContent=t;e.hidden=!t}
 
 async function api(path,opt={}){
   const r=await fetch(SB+path,{...opt,headers:{...H,...(opt.headers||{})}});
@@ -314,7 +314,7 @@ async function load(){
     store.wishes=Object.fromEntries(w.map(x=>[x.id,{text:x.text,from:x.from_name,color:x.color,at:t(x.created_at)}]));
     store.memories=Object.fromEntries(m.map(x=>[x.id,{title:x.title,date:x.mem_date,from:x.from_name,text:x.text,photo:x.photo_path,at:t(x.created_at)}]));
     store.plans=Object.fromEntries(pl.map(x=>[x.id,{title:x.title,from:x.from_name,desc:x.descr,at:t(x.created_at)}]));
-    loaded=true;status('Canlı: yazılanlar herkese görünüyor.');
+    loaded=true;status('');
     if(!document.activeElement?.closest('form'))render();else renderNoForms();
   }catch(e){status('Bağlantı kurulamadı, internetini kontrol et. Tekrar deneniyor…')}
   finally{busy=false}
