@@ -273,7 +273,7 @@ function buildSlides(){
   const w=feed.wishes||[],m=feed.memories||[];
   return[{k:'intro',n:w.length,m:m.length},...w.map(v=>({k:'wish',...v})),...(m.length?[{k:'memhead',n:m.length}]:[]),...m.map(v=>({k:'mem',...v})),{k:'end'}];
 }
-function slideTime(d){if(d.k==='wish')return Math.min(14000,5000+(d.text||'').length*45);if(d.k==='mem')return 7000;return 6000}
+function slideTime(d){if(d.k==='wish')return Math.min(9000,3500+(d.text||'').length*30);if(d.k==='mem')return 5000;return 4000}
 function showSlide(){
   const d=slides[si],el=$('#slide'),nm=esc(feed.party?.name||'Rabia');
   let cls='',h='';
