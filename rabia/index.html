@@ -9,10 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: sakin, sıcak, kişisel — eline verilen bir mektup destesi
-   IDEA: arkadaşların yazdığı mektuplar, birer birer okunan kartlar halinde
-   PICTURE: üstte büyük isim ve yanan mumlar; altında tek sütun mektuplar
+   IDEA: önce mumları üfler gibi söndür, sonra mektuplar açılsın
+   PICTURE: tam ekran pasta; her dokunuşta bir mum söner
    COLOUR and TYPE: mercan #ff5d73, mürdüm #2b1630, güneş sarısı #ffd23f; Baloo 2 + Nunito
-   LAYOUT: başlık bandı, mektuplar (tek sütun, rahat okunur), anılar, seçilen plan */
+   LAYOUT: kod ekranı → pasta ekranı → başlık bandı, mektuplar, anılar */
 :root{color-scheme:light dark;--bg:light-dark(#fff7f3,#1a0e1d);--ink:light-dark(#2b1630,#fbeef2);--soft:light-dark(#6d5570,#c9b2cc);--card:light-dark(#fff,#2a1a2e);--line:light-dark(#f1d9dd,#3d2842);--coral:#ff5d73;--plum:#2b1630;--sun:#ffd23f}
 @supports not (color:light-dark(#000,#fff)){:root{--bg:#fff7f3;--ink:#2b1630;--soft:#6d5570;--card:#fff;--line:#f1d9dd}@media(prefers-color-scheme:dark){:root{--bg:#1a0e1d;--ink:#fbeef2;--soft:#c9b2cc;--card:#2a1a2e;--line:#3d2842}}}
 *{box-sizing:border-box;min-width:0}
@@ -20,34 +20,77 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-
 h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 h2{font-size:clamp(28px,5vw,40px)}
 .band{padding:clamp(28px,5vw,64px) max(5vw,16px)}.wrap{max-width:760px;margin:0 auto}
-button{font:inherit;font-size:16px;min-height:44px;border:0;border-radius:999px;padding:0 20px;font-weight:800;cursor:pointer;background:var(--plum);color:#fff}
-button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button,input{font:inherit;font-size:16px}
+button{min-height:48px;border:0;border-radius:999px;padding:0 24px;font-weight:800;cursor:pointer;background:var(--plum);color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .muted{color:var(--soft)}
+.scr{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--coral);color:#fff}
+.scr.on{display:flex}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
+#gate h1{font-size:clamp(48px,12vw,96px);color:#fff}
+#gate p{font-weight:700;font-size:19px;max-width:30ch;margin:10px auto 22px}
+#gate form{display:grid;gap:12px;width:min(100%,340px)}
+#gate input{width:100%;min-height:52px;border:0;border-radius:16px;padding:0 18px;text-align:center;font-size:20px;font-weight:800;letter-spacing:.08em;color:#2b1630;background:#fff}
+#gate button{background:var(--plum);min-height:52px;font-size:18px}
+#gErr{min-height:24px;font-weight:800;color:#fff}
+</style>
+<div class="scr on" id="gate">
+  <div style="font-weight:800;font-size:18px;opacity:.9">İyi ki doğdun,</div>
+  <h1 class="nm">Rabia</h1>
+  <p>Bu sayfa sadece senin için. Sana verilen kodu yaz.</p>
+  <form id="gForm">
+    <input id="gIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Kodun" aria-label="Kod">
+    <button type="submit" id="gBtn">Aç</button>
+    <div id="gErr" role="status"></div>
+  </form>
+</div>
+
+<style>
+#cakeScr{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#cakeScr h2{font-size:clamp(32px,7vw,54px);color:#fff}
+#cakeScr .hint{font-weight:800;font-size:19px;margin:8px 0 0;max-width:30ch}
+#cakeScr svg{width:min(92vw,460px);height:auto;margin-top:10px}
+.flame{transform-origin:center bottom;transform-box:fill-box;animation:flick 1.3s ease-in-out infinite alternate}
+@keyframes flick{to{transform:scale(.85,1.12)}}
+.out .flame{animation:none;transition:transform .25s,opacity .25s;transform:scale(.1,.4);opacity:0}
+.smoke{opacity:0}
+.out .smoke{animation:smoke 1.6s ease-out forwards}
+@keyframes smoke{0%{opacity:.85;transform:translateY(0) scale(.6)}100%{opacity:0;transform:translateY(-46px) scale(1.6)}}
+#left{margin-top:6px;font-weight:800;font-size:16px;background:#2b163033;border-radius:999px;padding:6px 16px}
+#conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+</style>
+<div class="scr" id="cakeScr" role="button" tabindex="0" aria-label="Mumu söndürmek için dokun">
+  <h2>Bir dilek tut…</h2>
+  <p class="hint">Sonra ekrana dokunarak mumları tek tek söndür.</p>
+  <svg viewBox="0 0 320 270" aria-hidden="true">
+    <defs>
+      <linearGradient id="t1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe3ea"/></linearGradient>
+      <linearGradient id="t2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5a2d5f"/><stop offset="1" stop-color="#2b1630"/></linearGradient>
+    </defs>
+    <ellipse cx="160" cy="250" rx="140" ry="14" fill="#00000026"/>
+    <ellipse cx="160" cy="240" rx="128" ry="14" fill="#fff"/>
+    <rect x="52" y="160" width="216" height="80" rx="14" fill="url(#t2)"/>
+    <path d="M52 172q0-12 14-12h188q14 0 14 12v8q-10 14-20 0t-20 0-20 0-20 0-20 0-20 0-20 0-20 0-20 0-20 0-18 0z" fill="#ffd23f"/>
+    <g fill="#ff5d73"><circle cx="90" cy="210" r="5"/><circle cx="140" cy="222" r="5"/><circle cx="190" cy="208" r="5"/><circle cx="236" cy="220" r="5"/></g>
+    <rect x="86" y="102" width="148" height="62" rx="12" fill="url(#t1)"/>
+    <path d="M86 112q0-10 12-10h124q12 0 12 10v4q-8 12-16 0t-16 0-16 0-16 0-16 0-16 0-16 0-16 0-14 0z" fill="#ff5d73"/>
+    <g id="candles"></g>
+  </svg>
+  <div id="left"></div>
+</div>
+<canvas id="conf"></canvas>
+
+<style>
 .top{background:var(--coral);color:#fff;text-align:center}
 .top .pre{font-weight:800;font-size:18px;opacity:.9}
 .top h1{font-size:clamp(56px,14vw,120px);color:#fff;margin:4px 0 10px}
 .top p{margin:0 auto;max-width:34ch;font-weight:700;font-size:19px}
-.candles{display:flex;justify-content:center;gap:clamp(8px,2vw,16px);margin:22px 0 0;min-height:64px;flex-wrap:wrap}
-.cd{width:10px;height:44px;border-radius:4px;position:relative;margin-top:20px}
-.cd::before{content:"";position:absolute;left:50%;top:-22px;width:14px;height:22px;margin-left:-7px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff6c4 0 30%,var(--sun) 31%);animation:fl 1.3s ease-in-out infinite alternate;transform-origin:50% 100%}
-@keyframes fl{to{transform:scale(.85,1.12)}}
-.chosen{display:inline-block;margin-top:20px;background:var(--sun);color:#2b1630;border-radius:999px;padding:10px 20px;font-weight:800}
-</style>
-<header class="band top">
-  <div class="pre">İyi ki doğdun,</div>
-  <h1 id="name">Rabia</h1>
-  <p id="lead">Arkadaşlarının sana yazdıkları yükleniyor…</p>
-  <div class="candles" id="candles" aria-hidden="true"></div>
-  <div id="chosen"></div>
-</header>
-
-<style>
+.relight{margin-top:18px;background:#2b163033}
 .letters{display:grid;gap:22px;margin-top:22px}
 .letter{border-radius:6px 26px 26px 26px;padding:clamp(20px,4vw,32px);color:#2b1630;box-shadow:0 8px 0 #00000014;animation:in .5s both}
 @keyframes in{from{opacity:0;transform:translateY(14px)}}
@@ -58,6 +101,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 .locked{background:var(--plum);color:#fff;border-radius:22px;padding:28px;text-align:center;margin-top:20px}
 .locked b{font:800 56px/1 "Baloo 2",sans-serif;color:var(--sun);display:block}
 </style>
+<main id="main" hidden>
+<header class="band top">
+  <div class="pre">İyi ki doğdun,</div>
+  <h1 class="nm">Rabia</h1>
+  <p id="lead"></p>
+  <button type="button" class="relight" id="relight">Mumları yeniden yak</button>
+</header>
 <section class="band"><div class="wrap">
   <h2>Sana yazılanlar</h2>
   <div id="letters"></div>
@@ -81,13 +131,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset
 .lb button{position:absolute;background:#ffffff26}
 .lb .cl{top:16px;right:16px}.lb .pv{left:12px;top:50%}.lb .nx{right:12px;top:50%}
 footer{text-align:center;padding:28px 16px;color:var(--soft);font-size:15px}
-footer a{color:inherit;font-weight:800}
 </style>
 <section class="band" id="anilar"><div class="wrap">
   <h2>Seninle anılarımız</h2>
   <div id="album"></div>
 </div></section>
-<footer>Planları görmek ve birini seçmek için <a href="../">ana sayfaya</a> git.</footer>
+<footer>Bu sayfadakileri sadece sen görebilirsin.</footer>
+</main>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Fotoğraf görüntüleyici">
   <img id="lbImg" alt="">
   <div class="cap"><b id="lbT"></b><span id="lbM"></span></div>
@@ -99,39 +149,75 @@ footer a{color:inherit;font-weight:800}
 {
 const SB='https://tuksgeyxvtjovckitvkc.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1a3NnZXl4dnRqb3Zja2l0dmtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NjEzOTQsImV4cCI6MjExMjQzNzM5NH0.wGeLnSEhyVQk6t9HU6jeWq1DP5eKHORNW8OVeHvoCV8';
-const H={apikey:KEY,Authorization:'Bearer '+KEY};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(s,o={day:'numeric',month:'long',year:'numeric'})=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',o)};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const COLORS=['pink','sun','mint','sky'];
 const photoUrl=p=>`${SB}/storage/v1/object/public/rabia-photos/${encodeURIComponent(p)}`;
-let photos=[],pi=0,lastKey='';
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let code=ls.get('rb-rabia-code',''),feed=null,photos=[],pi=0,lastKey='',lit=0,total=0;
 
-async function get(path){const r=await fetch(SB+path,{headers:H});if(!r.ok)throw new Error(r.status);return r.json()}
-
-async function load(){
-  try{
-    const[pa,w,m,pl]=await Promise.all([
-      get('/rest/v1/party?select=name,bday,surprise,chosen&id=eq.1'),
-      get('/rest/v1/wishes?select=id,text,from_name,color&order=created_at'),
-      get('/rest/v1/memories?select=id,title,mem_date,from_name,text,photo_path&order=mem_date,created_at'),
-      get('/rest/v1/plans?select=id,title')]);
-    const key=JSON.stringify([pa,w,m,pl]);if(key===lastKey)return;lastKey=key;
-    render(pa[0]||{},w,m,pl);
-  }catch(e){if(!lastKey)$('#lead').textContent='Bağlantı kurulamadı, sayfayı yenilemeyi dene.'}
+async function getFeed(c){
+  const r=await fetch(SB+'/rest/v1/rpc/rabia_feed',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({code:c})});
+  if(r.status===400||r.status===401||r.status===403)throw new Error('kod');
+  if(!r.ok)throw new Error('ag');
+  return r.json();
 }
+function setName(n){document.querySelectorAll('.nm').forEach(e=>e.textContent=n);document.title=`${n}, bunlar senin için`}
+function isLocked(){const p=feed.party||{};const[y,m,d]=(p.bday||'').split('-').map(Number);return!!(p.surprise&&y&&Date.now()<new Date(y,m-1,d).getTime())}
 
-function render(p,w,m,pl){
-  const name=p.name||'Rabia';
-  $('#name').textContent=name;document.title=`${name}, bunlar senin için`;
-  const[y,mo,d]=(p.bday||'').split('-').map(Number),b=y?new Date(y,mo-1,d):null;
-  const locked=p.surprise&&b&&Date.now()<b.getTime();
+/* 1) Kod ekranı */
+async function tryCode(c,quiet){
+  $('#gBtn').disabled=true;$('#gErr').textContent=quiet?'':'Açılıyor…';
+  try{feed=await getFeed(c);code=c;ls.set('rb-rabia-code',c);$('#gate').classList.remove('on');setName(feed.party?.name||'Rabia');
+    if(isLocked()||ls.get('rb-blown',false))openMain();else openCake();
+  }catch(e){if(!quiet)$('#gErr').textContent=e.message==='kod'?'Kod yanlış, tekrar dene.':'Bağlantı kurulamadı, tekrar dene.';else $('#gErr').textContent=''}
+  $('#gBtn').disabled=false;
+}
+$('#gForm').addEventListener('submit',e=>{e.preventDefault();const c=$('#gIn').value.trim().toUpperCase().replace(/\s+/g,' ');if(c)tryCode(c)});
+
+/* 2) Mumlar: her dokunuşta bir mum söner */
+function openCake(){
+  total=Math.max(3,Math.min((feed.wishes||[]).length,12));lit=total;let s='';
+  for(let i=0;i<total;i++){
+    const x=total===1?160:96+i*(128/(total-1)),c=['#ffd23f','#bfe0ff','#b9f0d6','#ffc2cc'][i%4];
+    s+=`<g id="cd${i}"><rect x="${x-4}" y="66" width="8" height="38" rx="3" fill="${c}" stroke="#2b163033"/><circle class="smoke" cx="${x}" cy="56" r="7" fill="#ffffffaa" style="transform-box:fill-box;transform-origin:center"/><g class="flame" style="animation-delay:${i*.11}s"><ellipse cx="${x}" cy="56" rx="7" ry="12" fill="#ffd23f"/><ellipse cx="${x}" cy="59" rx="3.5" ry="6" fill="#fff6c4"/></g></g>`;
+  }
+  $('#candles').innerHTML=s;leftText();$('#cakeScr').classList.add('on');$('#cakeScr').focus();
+}
+function leftText(){$('#left').textContent=lit?`${lit} mum yanıyor`:'İyi ki doğdun!'}
+function blow(){
+  if(!lit)return;
+  const order=[...Array(total).keys()].filter(i=>!$('#cd'+i).classList.contains('out'));
+  const i=order[Math.random()*order.length|0];$('#cd'+i).classList.add('out');lit--;leftText();
+  if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
+  if(!lit){confetti();ls.set('rb-blown',true);setTimeout(()=>{$('#cakeScr').classList.remove('on');openMain()},1900)}
+}
+$('#cakeScr').addEventListener('pointerdown',e=>{e.preventDefault();blow()});
+$('#cakeScr').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();blow()}});
+function confetti(){
+  if(RM)return;const c=$('#conf'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight;
+  const cols=['#ffd23f','#ff5d73','#bfe0ff','#b9f0d6','#ffffff','#ffc2cc'];
+  const ps=Array.from({length:200},()=>({x:W/2+(Math.random()-.5)*W*.4,y:H*.5,vx:(Math.random()-.5)*17,vy:-Math.random()*19-6,r:Math.random()*6+4,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[Math.random()*cols.length|0]}));
+  const t0=performance.now();
+  const tick=t=>{x.clearRect(0,0,W,H);ps.forEach(p=>{p.vy+=.45;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});
+    if(t-t0<4500)requestAnimationFrame(tick);else x.clearRect(0,0,W,H)};
+  requestAnimationFrame(tick);
+}
+$('#relight').addEventListener('click',()=>{ls.set('rb-blown',false);$('#main').hidden=true;scrollTo(0,0);openCake()});
+
+/* 3) Notlar ve anılar */
+function openMain(){$('#main').hidden=false;render();setInterval(refresh,15000)}
+async function refresh(){if(document.hidden||$('#lb').classList.contains('on')||$('#main').hidden)return;try{feed=await getFeed(code);render()}catch(e){}}
+function render(){
+  const key=JSON.stringify(feed);if(key===lastKey)return;lastKey=key;
+  const p=feed.party||{},w=feed.wishes||[],m=feed.memories||[],locked=isLocked();
+  setName(p.name||'Rabia');
+  $('#relight').hidden=locked;
   $('#lead').textContent=w.length||m.length?`Arkadaşların sana ${w.length} not${m.length?' ve '+m.length+' anı':''} bıraktı.`:'Arkadaşların sana yazmaya başlıyor. Yakında burası dolacak.';
-  $('#candles').innerHTML=Array.from({length:Math.max(1,Math.min(w.length,12))},(_,i)=>`<span class="cd" style="background:${['#ffd23f','#bfe0ff','#b9f0d6','#ffc2cc'][i%4]}"></span>`).join('');
-  const ch=pl.find(x=>x.id===p.chosen);
-  $('#chosen').innerHTML=ch?`<span class="chosen">Seçtiğin plan: ${esc(ch.title)}</span>`:'';
   const L=$('#letters');
-  if(locked){L.innerHTML=`<div class="locked"><b>${w.length}</b>not seni bekliyor. ${esc(fmt(p.bday,{day:'numeric',month:'long'}))} günü açılacak.</div>`}
+  if(locked)L.innerHTML=`<div class="locked"><b>${w.length}</b>not seni bekliyor. ${esc(fmt(p.bday,{day:'numeric',month:'long'}))} günü açılacak.</div>`;
   else if(!w.length)L.innerHTML='<div class="empty">Henüz not yok.</div>';
   else L.innerHTML='<div class="letters">'+w.map((x,i)=>`<article class="letter c-${COLORS.includes(x.color)?x.color:'pink'}" style="animation-delay:${Math.min(i,8)*.06}s"><p>${esc(x.text)}</p><div class="from">— ${esc(x.from_name)}</div></article>`).join('')+'</div>';
   photos=m.filter(x=>x.photo_path);
@@ -148,8 +234,7 @@ $('#lbC').addEventListener('click',close);$('#lbP').addEventListener('click',()=
 $('#lb').addEventListener('click',e=>{if(e.target.id==='lb')close()});
 document.addEventListener('keydown',e=>{if(!$('#lb').classList.contains('on'))return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
 
-load();
-setInterval(()=>{if(!document.hidden&&!$('#lb').classList.contains('on'))load()},15000);
+if(code)tryCode(code,true);else $('#gIn').focus();
 }
 </script>
 </body>
