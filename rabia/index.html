@@ -62,11 +62,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .out .smoke{animation:smoke 1.6s ease-out forwards}
 @keyframes smoke{0%{opacity:.85;transform:translateY(0) scale(.6)}100%{opacity:0;transform:translateY(-46px) scale(1.6)}}
 #left{margin-top:6px;font-weight:800;font-size:16px;background:#2b163033;border-radius:999px;padding:6px 16px}
+.mic{margin-top:14px;background:#fff;color:#2b1630;min-height:48px}
+.mic[aria-pressed=true]{background:var(--sun)}
+.micnote{font-size:13px;opacity:.85;margin-top:8px;max-width:30ch}
 #conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 </style>
 <div class="scr on" id="cakeScr" role="button" tabindex="0" aria-label="Mumu söndürmek için dokun">
   <h2>Bir dilek tut…</h2>
-  <p class="hint">Sonra telefonu salla, hepsi birden sönsün. Ya da ekrana dokunarak tek tek söndür.</p>
+  <p class="hint">Sonra mumları üfle, telefonu salla ya da ekrana dokunarak tek tek söndür.</p>
   <svg viewBox="0 0 320 270" aria-hidden="true">
     <defs>
       <linearGradient id="t1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe3ea"/></linearGradient>
@@ -82,6 +85,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
     <g id="candles"></g>
   </svg>
   <div id="left"></div>
+  <button type="button" id="micBtn" class="mic">Üflemek için mikrofonu aç</button>
+  <div id="micNote" class="micnote">Ses kaydedilmez, sadece üflemeyi algılamak için dinlenir.</div>
 </div>
 <canvas id="conf"></canvas>
 
@@ -193,11 +198,40 @@ function blow(){
   const order=[...Array(total).keys()].filter(i=>!$('#cd'+i).classList.contains('out'));
   const i=order[Math.random()*order.length|0];$('#cd'+i).classList.add('out');lit--;leftText();
   if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
-  if(!lit){confetti();setTimeout(()=>{$('#cakeScr').classList.remove('on');if(code)tryCode(code,true);else showGate()},1900)}
+  if(!lit){stopMic();confetti();setTimeout(()=>{$('#cakeScr').classList.remove('on');if(code)tryCode(code,true);else showGate()},1900)}
 }
 function blowAll(){
   const n=lit;for(let k=0;k<n;k++)setTimeout(blow,k*90);
 }
+/* Üfleme: mikrofondaki ani, güçlü hışırtı */
+let mic=null;
+async function startMic(){
+  if(mic)return;
+  const b=$('#micBtn');
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+    const src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
+    const buf=new Float32Array(an.fftSize);let base=0,frames=0,hot=0,lastOut=0;
+    mic={stream,ac};b.textContent='Şimdi üfle!';b.setAttribute('aria-pressed','true');
+    const tick=()=>{
+      if(!mic)return;
+      an.getFloatTimeDomainData(buf);let sum=0;for(const v of buf)sum+=v*v;const rms=Math.sqrt(sum/buf.length);
+      if(frames<20){base+=rms/20;frames++}                       // ilk ~0,3 sn ortam sesi
+      else{
+        const th=Math.max(.09,base*4);hot=rms>th?hot+1:0;
+        const now=performance.now();
+        if(hot>=3&&now-lastOut>140&&lit){lastOut=now;blow()}       // üflemeye devam ettikçe mumlar söner
+      }
+      if(lit)requestAnimationFrame(tick);else stopMic();
+    };
+    requestAnimationFrame(tick);
+  }catch(e){b.textContent='Mikrofon açılamadı, dokunarak ya da sallayarak söndür';b.disabled=true}
+}
+function stopMic(){if(!mic)return;try{mic.stream.getTracks().forEach(t=>t.stop());mic.ac.close()}catch(e){}mic=null}
+$('#micBtn').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#micBtn').addEventListener('click',e=>{e.stopPropagation();askMotion();startMic()});
+if(!navigator.mediaDevices?.getUserMedia){$('#micBtn').hidden=true;$('#micNote').hidden=true}
 function askMotion(){
   if(motionAsked)return;motionAsked=true;
   try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function')DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}
@@ -211,7 +245,7 @@ addEventListener('devicemotion',e=>{
   if(jolt>14){shakeHits=now-lastShake<900?shakeHits+1:1;lastShake=now;if(shakeHits>=2){shakeHits=0;blowAll()}}
 });
 $('#cakeScr').addEventListener('pointerdown',e=>{e.preventDefault();askMotion();blow()});
-$('#cakeScr').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();blow()}});
+$('#cakeScr').addEventListener('keydown',e=>{if(e.target.id==='micBtn')return;if(e.key===' '||e.key==='Enter'){e.preventDefault();blow()}});
 function confetti(){
   if(RM)return;const c=$('#conf'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight;
   const cols=['#ffd23f','#ff5d73','#bfe0ff','#b9f0d6','#ffffff','#ffc2cc'];
