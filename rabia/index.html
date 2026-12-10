@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rabia, bunlar senin için</title>
+<meta name="description" content="Rabia'ya arkadaşlarının yazdığı notlar ve paylaştığı anılar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, sıcak, kişisel — eline verilen bir mektup destesi
+   IDEA: arkadaşların yazdığı mektuplar, birer birer okunan kartlar halinde
+   PICTURE: üstte büyük isim ve yanan mumlar; altında tek sütun mektuplar
+   COLOUR and TYPE: mercan #ff5d73, mürdüm #2b1630, güneş sarısı #ffd23f; Baloo 2 + Nunito
+   LAYOUT: başlık bandı, mektuplar (tek sütun, rahat okunur), anılar, seçilen plan */
+:root{color-scheme:light dark;--bg:light-dark(#fff7f3,#1a0e1d);--ink:light-dark(#2b1630,#fbeef2);--soft:light-dark(#6d5570,#c9b2cc);--card:light-dark(#fff,#2a1a2e);--line:light-dark(#f1d9dd,#3d2842);--coral:#ff5d73;--plum:#2b1630;--sun:#ffd23f}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff7f3;--ink:#2b1630;--soft:#6d5570;--card:#fff;--line:#f1d9dd}@media(prefers-color-scheme:dark){:root{--bg:#1a0e1d;--ink:#fbeef2;--soft:#c9b2cc;--card:#2a1a2e;--line:#3d2842}}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,5vw,40px)}
+.band{padding:clamp(28px,5vw,64px) max(5vw,16px)}.wrap{max-width:760px;margin:0 auto}
+button{font:inherit;font-size:16px;min-height:44px;border:0;border-radius:999px;padding:0 20px;font-weight:800;cursor:pointer;background:var(--plum);color:#fff}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.muted{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--coral);color:#fff;text-align:center}
+.top .pre{font-weight:800;font-size:18px;opacity:.9}
+.top h1{font-size:clamp(56px,14vw,120px);color:#fff;margin:4px 0 10px}
+.top p{margin:0 auto;max-width:34ch;font-weight:700;font-size:19px}
+.candles{display:flex;justify-content:center;gap:clamp(8px,2vw,16px);margin:22px 0 0;min-height:64px;flex-wrap:wrap}
+.cd{width:10px;height:44px;border-radius:4px;position:relative;margin-top:20px}
+.cd::before{content:"";position:absolute;left:50%;top:-22px;width:14px;height:22px;margin-left:-7px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff6c4 0 30%,var(--sun) 31%);animation:fl 1.3s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes fl{to{transform:scale(.85,1.12)}}
+.chosen{display:inline-block;margin-top:20px;background:var(--sun);color:#2b1630;border-radius:999px;padding:10px 20px;font-weight:800}
+</style>
+<header class="band top">
+  <div class="pre">İyi ki doğdun,</div>
+  <h1 id="name">Rabia</h1>
+  <p id="lead">Arkadaşlarının sana yazdıkları yükleniyor…</p>
+  <div class="candles" id="candles" aria-hidden="true"></div>
+  <div id="chosen"></div>
+</header>
+
+<style>
+.letters{display:grid;gap:22px;margin-top:22px}
+.letter{border-radius:6px 26px 26px 26px;padding:clamp(20px,4vw,32px);color:#2b1630;box-shadow:0 8px 0 #00000014;animation:in .5s both}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.letter p{margin:0;font:600 clamp(19px,3.2vw,23px)/1.5 Nunito,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.letter .from{margin-top:16px;font:800 22px "Baloo 2",sans-serif;text-align:right}
+.c-pink{background:#ffc2cc}.c-sun{background:#ffe27a}.c-mint{background:#b9f0d6}.c-sky{background:#bfe0ff}
+.empty{border:2px dashed var(--line);border-radius:22px;padding:28px;text-align:center;color:var(--soft);margin-top:20px}
+.locked{background:var(--plum);color:#fff;border-radius:22px;padding:28px;text-align:center;margin-top:20px}
+.locked b{font:800 56px/1 "Baloo 2",sans-serif;color:var(--sun);display:block}
+</style>
+<section class="band"><div class="wrap">
+  <h2>Sana yazılanlar</h2>
+  <div id="letters"></div>
+</div></section>
+
+<style>
+#anilar{background:var(--card);border-block:2px solid var(--line)}
+.mems{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:22px;margin-top:22px}
+.pol{background:#fff;color:#2b1630;padding:12px 12px 14px;border-radius:6px;box-shadow:0 10px 24px #2b163024;margin:0}
+.pol:nth-child(odd){transform:rotate(-1.2deg)}.pol:nth-child(even){transform:rotate(1deg)}
+.pol .ph{display:block;width:100%;aspect-ratio:1;background:#f3e6ee;overflow:hidden;padding:0;border-radius:2px;min-height:0}
+.pol .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pol .txt{min-height:120px;padding:16px;background:#ffe27a;font:700 19px/1.3 "Baloo 2",sans-serif;display:flex;align-items:center;white-space:pre-wrap;overflow-wrap:anywhere}
+.pol h3{margin:10px 0 2px;font-size:19px;overflow-wrap:anywhere}
+.pol .m{font-size:14px;color:#6d5570}
+.pol p{margin:6px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lb{position:fixed;inset:0;background:#130a16ee;display:none;grid-template-rows:1fr auto;z-index:20;padding:16px}
+.lb.on{display:grid}
+.lb img{max-width:100%;max-height:100%;margin:auto;object-fit:contain;border-radius:8px}
+.lb .cap{color:#fff;text-align:center;padding:12px 60px}.lb .cap b{font:800 22px "Baloo 2",sans-serif;display:block}
+.lb button{position:absolute;background:#ffffff26}
+.lb .cl{top:16px;right:16px}.lb .pv{left:12px;top:50%}.lb .nx{right:12px;top:50%}
+footer{text-align:center;padding:28px 16px;color:var(--soft);font-size:15px}
+footer a{color:inherit;font-weight:800}
+</style>
+<section class="band" id="anilar"><div class="wrap">
+  <h2>Seninle anılarımız</h2>
+  <div id="album"></div>
+</div></section>
+<footer>Planları görmek ve birini seçmek için <a href="../">ana sayfaya</a> git.</footer>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Fotoğraf görüntüleyici">
+  <img id="lbImg" alt="">
+  <div class="cap"><b id="lbT"></b><span id="lbM"></span></div>
+  <button class="cl" id="lbC">Kapat</button>
+  <button class="pv" id="lbP" aria-label="Önceki">‹</button><button class="nx" id="lbN" aria-label="Sonraki">›</button>
+</div>
+
+<script>
+{
+const SB='https://tuksgeyxvtjovckitvkc.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1a3NnZXl4dnRqb3Zja2l0dmtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NjEzOTQsImV4cCI6MjExMjQzNzM5NH0.wGeLnSEhyVQk6t9HU6jeWq1DP5eKHORNW8OVeHvoCV8';
+const H={apikey:KEY,Authorization:'Bearer '+KEY};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(s,o={day:'numeric',month:'long',year:'numeric'})=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('tr-TR',o)};
+const COLORS=['pink','sun','mint','sky'];
+const photoUrl=p=>`${SB}/storage/v1/object/public/rabia-photos/${encodeURIComponent(p)}`;
+let photos=[],pi=0,lastKey='';
+
+async function get(path){const r=await fetch(SB+path,{headers:H});if(!r.ok)throw new Error(r.status);return r.json()}
+
+async function load(){
+  try{
+    const[pa,w,m,pl]=await Promise.all([
+      get('/rest/v1/party?select=name,bday,surprise,chosen&id=eq.1'),
+      get('/rest/v1/wishes?select=id,text,from_name,color&order=created_at'),
+      get('/rest/v1/memories?select=id,title,mem_date,from_name,text,photo_path&order=mem_date,created_at'),
+      get('/rest/v1/plans?select=id,title')]);
+    const key=JSON.stringify([pa,w,m,pl]);if(key===lastKey)return;lastKey=key;
+    render(pa[0]||{},w,m,pl);
+  }catch(e){if(!lastKey)$('#lead').textContent='Bağlantı kurulamadı, sayfayı yenilemeyi dene.'}
+}
+
+function render(p,w,m,pl){
+  const name=p.name||'Rabia';
+  $('#name').textContent=name;document.title=`${name}, bunlar senin için`;
+  const[y,mo,d]=(p.bday||'').split('-').map(Number),b=y?new Date(y,mo-1,d):null;
+  const locked=p.surprise&&b&&Date.now()<b.getTime();
+  $('#lead').textContent=w.length||m.length?`Arkadaşların sana ${w.length} not${m.length?' ve '+m.length+' anı':''} bıraktı.`:'Arkadaşların sana yazmaya başlıyor. Yakında burası dolacak.';
+  $('#candles').innerHTML=Array.from({length:Math.max(1,Math.min(w.length,12))},(_,i)=>`<span class="cd" style="background:${['#ffd23f','#bfe0ff','#b9f0d6','#ffc2cc'][i%4]}"></span>`).join('');
+  const ch=pl.find(x=>x.id===p.chosen);
+  $('#chosen').innerHTML=ch?`<span class="chosen">Seçtiğin plan: ${esc(ch.title)}</span>`:'';
+  const L=$('#letters');
+  if(locked){L.innerHTML=`<div class="locked"><b>${w.length}</b>not seni bekliyor. ${esc(fmt(p.bday,{day:'numeric',month:'long'}))} günü açılacak.</div>`}
+  else if(!w.length)L.innerHTML='<div class="empty">Henüz not yok.</div>';
+  else L.innerHTML='<div class="letters">'+w.map((x,i)=>`<article class="letter c-${COLORS.includes(x.color)?x.color:'pink'}" style="animation-delay:${Math.min(i,8)*.06}s"><p>${esc(x.text)}</p><div class="from">— ${esc(x.from_name)}</div></article>`).join('')+'</div>';
+  photos=m.filter(x=>x.photo_path);
+  const A=$('#album');
+  if(locked){A.innerHTML='<div class="empty">Anılar da o gün açılacak.</div>';return}
+  A.innerHTML=m.length?'<div class="mems">'+m.map(x=>`<figure class="pol">${x.photo_path?`<button class="ph" data-open="${esc(x.id)}" aria-label="${esc(x.title)} fotoğrafını büyüt"><img src="${esc(photoUrl(x.photo_path))}" alt="${esc(x.title)}" loading="lazy"></button>`:`<div class="txt">“${esc(x.text||x.title)}”</div>`}<h3>${esc(x.title)}</h3><div class="m">${esc(fmt(x.mem_date))} · ${esc(x.from_name)}</div>${x.photo_path&&x.text?`<p>${esc(x.text)}</p>`:''}</figure>`).join('')+'</div>':'<div class="empty">Henüz anı yok.</div>';
+}
+
+function show(){const x=photos[pi];if(!x)return;$('#lbImg').src=photoUrl(x.photo_path);$('#lbImg').alt=x.title;$('#lbT').textContent=x.title;$('#lbM').textContent=`${fmt(x.mem_date)} · ${x.from_name}${x.text?' — '+x.text:''}`}
+const close=()=>$('#lb').classList.remove('on');
+const step=d=>{pi=(pi+d+photos.length)%photos.length;show()};
+$('#album').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(!o)return;pi=photos.findIndex(x=>x.id===o.dataset.open);if(pi<0)return;$('#lb').classList.add('on');show();$('#lbC').focus()});
+$('#lbC').addEventListener('click',close);$('#lbP').addEventListener('click',()=>step(-1));$('#lbN').addEventListener('click',()=>step(1));
+$('#lb').addEventListener('click',e=>{if(e.target.id==='lb')close()});
+document.addEventListener('keydown',e=>{if(!$('#lb').classList.contains('on'))return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+
+load();
+setInterval(()=>{if(!document.hidden&&!$('#lb').classList.contains('on'))load()},15000);
+}
+</script>
+</body>
+</html>
