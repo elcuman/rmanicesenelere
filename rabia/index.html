@@ -66,7 +66,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 </style>
 <div class="scr on" id="cakeScr" role="button" tabindex="0" aria-label="Mumu söndürmek için dokun">
   <h2>Bir dilek tut…</h2>
-  <p class="hint">Sonra ekrana dokun ya da telefonu salla; mumlar tek tek sönsün.</p>
+  <p class="hint">Sonra telefonu salla, hepsi birden sönsün. Ya da ekrana dokunarak tek tek söndür.</p>
   <svg viewBox="0 0 320 270" aria-hidden="true">
     <defs>
       <linearGradient id="t1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe3ea"/></linearGradient>
@@ -90,7 +90,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .top .pre{font-weight:800;font-size:18px;opacity:.9}
 .top h1{font-size:clamp(56px,14vw,120px);color:#fff;margin:4px 0 10px}
 .top p{margin:0 auto;max-width:34ch;font-weight:700;font-size:19px}
-.relight{margin-top:18px;background:#2b163033}
 .letters{display:grid;gap:22px;margin-top:22px}
 .letter{border-radius:6px 26px 26px 26px;padding:clamp(20px,4vw,32px);color:#2b1630;box-shadow:0 8px 0 #00000014;animation:in .5s both}
 @keyframes in{from{opacity:0;transform:translateY(14px)}}
@@ -106,7 +105,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   <div class="pre">İyi ki doğdun,</div>
   <h1 class="nm">Rabia</h1>
   <p id="lead"></p>
-  <button type="button" class="relight" id="relight">Mumları yeniden yak</button>
 </header>
 <section class="band"><div class="wrap">
   <h2>Sana yazılanlar</h2>
@@ -156,7 +154,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const COLORS=['pink','sun','mint','sky'];
 const photoUrl=p=>`${SB}/storage/v1/object/public/rabia-photos/${encodeURIComponent(p)}`;
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let code=ls.get('rb-rabia-code',''),feed=null,photos=[],pi=0,lastKey='',lit=0,total=0,motionAsked=false,lastShake=0;
+let code=ls.get('rb-rabia-code',''),feed=null,photos=[],pi=0,lastKey='',lit=0,total=0,motionAsked=false,lastShake=0,prevA=null,shakeHits=0;
 
 async function getFeed(c){
   const r=await fetch(SB+'/rest/v1/rpc/rabia_feed',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({code:c})});
@@ -195,7 +193,10 @@ function blow(){
   const order=[...Array(total).keys()].filter(i=>!$('#cd'+i).classList.contains('out'));
   const i=order[Math.random()*order.length|0];$('#cd'+i).classList.add('out');lit--;leftText();
   if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
-  if(!lit){confetti();ls.set('rb-blown',true);setTimeout(()=>{$('#cakeScr').classList.remove('on');if(code)tryCode(code,true);else showGate()},1900)}
+  if(!lit){confetti();setTimeout(()=>{$('#cakeScr').classList.remove('on');if(code)tryCode(code,true);else showGate()},1900)}
+}
+function blowAll(){
+  const n=lit;for(let k=0;k<n;k++)setTimeout(blow,k*90);
 }
 function askMotion(){
   if(motionAsked)return;motionAsked=true;
@@ -203,9 +204,11 @@ function askMotion(){
 }
 addEventListener('devicemotion',e=>{
   if(!$('#cakeScr').classList.contains('on')||!lit)return;
-  const a=e.accelerationIncludingGravity||e.acceleration;if(!a)return;
-  const g=Math.hypot(a.x||0,a.y||0,a.z||0),now=Date.now();
-  if(Math.abs(g-9.81)>9&&now-lastShake>450){lastShake=now;blow()}
+  const a=e.accelerationIncludingGravity||e.acceleration;if(!a||a.x==null||a.y==null||a.z==null)return;
+  const g=Math.hypot(a.x,a.y,a.z);if(g<1)return;           // boş ya da sahte okuma
+  const now=Date.now(),p=prevA;prevA={x:a.x,y:a.y,z:a.z};if(!p)return;
+  const jolt=Math.hypot(a.x-p.x,a.y-p.y,a.z-p.z);          // iki okuma arasındaki ani değişim
+  if(jolt>14){shakeHits=now-lastShake<900?shakeHits+1:1;lastShake=now;if(shakeHits>=2){shakeHits=0;blowAll()}}
 });
 $('#cakeScr').addEventListener('pointerdown',e=>{e.preventDefault();askMotion();blow()});
 $('#cakeScr').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();blow()}});
@@ -218,7 +221,6 @@ function confetti(){
     if(t-t0<4500)requestAnimationFrame(tick);else x.clearRect(0,0,W,H)};
   requestAnimationFrame(tick);
 }
-$('#relight').addEventListener('click',()=>{ls.set('rb-blown',false);$('#main').hidden=true;scrollTo(0,0);$('#cakeScr').classList.add('on');openCake()});
 
 /* 3) Notlar ve anılar */
 let timer=null;
@@ -228,7 +230,6 @@ function render(){
   const key=JSON.stringify(feed);if(key===lastKey)return;lastKey=key;
   const p=feed.party||{},w=feed.wishes||[],m=feed.memories||[],locked=isLocked();
   setName(p.name||'Rabia');
-  $('#relight').hidden=locked;
   $('#lead').textContent=w.length||m.length?`Arkadaşların sana ${w.length} not${m.length?' ve '+m.length+' anı':''} bıraktı.`:'Arkadaşların sana yazmaya başlıyor. Yakında burası dolacak.';
   const L=$('#letters');
   if(locked)L.innerHTML=`<div class="locked"><b>${w.length}</b>not seni bekliyor. ${esc(fmt(p.bday,{day:'numeric',month:'long'}))} günü açılacak.</div>`;
@@ -248,8 +249,7 @@ $('#lbC').addEventListener('click',close);$('#lbP').addEventListener('click',()=
 $('#lb').addEventListener('click',e=>{if(e.target.id==='lb')close()});
 document.addEventListener('keydown',e=>{if(!$('#lb').classList.contains('on'))return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
 
-if(ls.get('rb-blown',false)){$('#cakeScr').classList.remove('on');if(code)tryCode(code,true);else showGate()}
-else openCake();
+openCake();
 }
 </script>
 </body>
