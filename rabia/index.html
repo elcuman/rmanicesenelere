@@ -154,7 +154,8 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const COLORS=['pink','sun','mint','sky'];
 const photoUrl=p=>`${SB}/storage/v1/object/public/rabia-photos/${encodeURIComponent(p)}`;
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let code=ls.get('rb-rabia-code',''),feed=null,photos=[],pi=0,lastKey='',lit=0,total=0,motionAsked=false,lastShake=0,prevA=null,shakeHits=0;
+try{localStorage.removeItem('rb-rabia-code')}catch(e){}   // kod hatırlanmaz, her seferinde sorulur
+let code='',feed=null,photos=[],pi=0,lastKey='',lit=0,total=0,motionAsked=false,lastShake=0,prevA=null,shakeHits=0;
 
 async function getFeed(c){
   const r=await fetch(SB+'/rest/v1/rpc/rabia_feed',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({code:c})});
@@ -168,7 +169,7 @@ function isLocked(){const p=feed.party||{};const[y,m,d]=(p.bday||'').split('-').
 /* 2) Kod ekranı (mumlardan sonra) */
 async function tryCode(c,quiet){
   $('#gBtn').disabled=true;$('#gErr').textContent=quiet?'':'Açılıyor…';
-  try{feed=await getFeed(c);code=c;ls.set('rb-rabia-code',c);$('#gate').classList.remove('on');setName(feed.party?.name||'Rabia');
+  try{feed=await getFeed(c);code=c;$('#gate').classList.remove('on');setName(feed.party?.name||'Rabia');
     openMain();
   }catch(e){if(quiet){showGate();$('#gErr').textContent=''}else $('#gErr').textContent=e.message==='kod'?'Kod yanlış, tekrar dene.':'Bağlantı kurulamadı, tekrar dene.'}
   $('#gBtn').disabled=false;
@@ -193,7 +194,7 @@ function blow(){
   const order=[...Array(total).keys()].filter(i=>!$('#cd'+i).classList.contains('out'));
   const i=order[Math.random()*order.length|0];$('#cd'+i).classList.add('out');lit--;leftText();
   if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
-  if(!lit){confetti();setTimeout(()=>{$('#cakeScr').classList.remove('on');if(code)tryCode(code,true);else showGate()},1900)}
+  if(!lit){confetti();setTimeout(()=>{$('#cakeScr').classList.remove('on');showGate()},1900)}
 }
 function blowAll(){
   const n=lit;for(let k=0;k<n;k++)setTimeout(blow,k*90);
