@@ -100,6 +100,31 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .locked{background:var(--plum);color:#fff;border-radius:22px;padding:28px;text-align:center;margin-top:20px}
 .locked b{font:800 56px/1 "Baloo 2",sans-serif;color:var(--sun);display:block}
 </style>
+<style>
+.show{position:fixed;inset:0;z-index:15;display:none;background:var(--plum);color:#fff;overflow:hidden}
+.show.on{display:block}
+.slide{position:absolute;inset:0;display:grid;place-items:center;padding:72px max(6vw,20px) 110px;text-align:center;transition:background .5s;overflow-y:auto}
+.slide .in{max-width:820px;width:100%;animation:rise .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.slide h2{font-size:clamp(44px,10vw,96px);color:var(--sun)}
+.slide .big{font:700 clamp(22px,4.4vw,38px)/1.3 "Baloo 2",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.slide .who{margin-top:22px;font:800 clamp(20px,3.4vw,28px) "Baloo 2",sans-serif}
+.slide .lead{font-size:clamp(18px,3vw,22px);font-weight:700;opacity:.92;margin-top:16px}
+.slide .kicker{font-weight:800;font-size:14px;opacity:.75;margin-bottom:14px}
+.slide.s-pink{background:#ffc2cc;color:#2b1630}.slide.s-sun{background:#ffe27a;color:#2b1630}.slide.s-mint{background:#b9f0d6;color:#2b1630}.slide.s-sky{background:#bfe0ff;color:#2b1630}.slide.s-coral{background:var(--coral)}
+.slide .pic{max-height:50vh;max-width:100%;border:12px solid #fff;border-bottom-width:40px;border-radius:4px;box-shadow:0 18px 40px #0006;transform:rotate(-1.5deg);background:#fff}
+.sbar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;padding:14px 12px 22px}
+.sbar button{background:#2b1630cc;color:#fff;backdrop-filter:blur(6px)}
+.sbar span{font-weight:800;background:#2b1630cc;border-radius:999px;padding:10px 14px;font-size:14px;white-space:nowrap}
+.prog{position:absolute;top:0;left:0;right:0;height:6px;background:#ffffff33;z-index:4}.prog i{display:block;height:100%;width:0;background:var(--sun)}
+.prog i.run{animation:fill linear forwards}@keyframes fill{to{width:100%}}
+.prog i.paused{animation-play-state:paused}
+</style>
+<div class="show" id="show" role="dialog" aria-modal="true" aria-label="Notların slayt gösterisi">
+  <div class="prog"><i id="shProg"></i></div>
+  <div class="slide" id="slide"></div>
+  <div class="sbar"><button id="shP" aria-label="Önceki">‹ Geri</button><span id="shN"></span><button id="shPause">Duraklat</button><button id="shNx" aria-label="Sonraki">İleri ›</button><button id="shX">Geç</button></div>
+</div>
 <main id="main" hidden>
 <header class="band top">
   <div class="pre">İyi ki doğdun,</div>
@@ -170,7 +195,7 @@ function isLocked(){const p=feed.party||{};const[y,m,d]=(p.bday||'').split('-').
 async function tryCode(c,quiet){
   $('#gBtn').disabled=true;$('#gErr').textContent=quiet?'':'Açılıyor…';
   try{feed=await getFeed(c);code=c;$('#gate').classList.remove('on');setName(feed.party?.name||'Rabia');
-    openMain();
+    if(!isLocked()&&((feed.wishes||[]).length||(feed.memories||[]).length))openShow();else openMain();
   }catch(e){if(quiet){showGate();$('#gErr').textContent=''}else $('#gErr').textContent=e.message==='kod'?'Kod yanlış, tekrar dene.':'Bağlantı kurulamadı, tekrar dene.'}
   $('#gBtn').disabled=false;
 }
@@ -226,7 +251,7 @@ function confetti(){
 /* 3) Notlar ve anılar */
 let timer=null;
 function openMain(){$('#main').hidden=false;lastKey='';render();if(!timer)timer=setInterval(refresh,15000)}
-async function refresh(){if(document.hidden||$('#lb').classList.contains('on')||$('#main').hidden)return;try{feed=await getFeed(code);render()}catch(e){}}
+async function refresh(){if(document.hidden||$('#show').classList.contains('on')||$('#lb').classList.contains('on')||$('#main').hidden)return;try{feed=await getFeed(code);render()}catch(e){}}
 function render(){
   const key=JSON.stringify(feed);if(key===lastKey)return;lastKey=key;
   const p=feed.party||{},w=feed.wishes||[],m=feed.memories||[],locked=isLocked();
@@ -241,6 +266,42 @@ function render(){
   if(locked){A.innerHTML='<div class="empty">Anılar da o gün açılacak.</div>';return}
   A.innerHTML=m.length?'<div class="mems">'+m.map(x=>`<figure class="pol">${x.photo_path?`<button class="ph" data-open="${esc(x.id)}" aria-label="${esc(x.title)} fotoğrafını büyüt"><img src="${esc(photoUrl(x.photo_path))}" alt="${esc(x.title)}" loading="lazy"></button>`:`<div class="txt">“${esc(x.text||x.title)}”</div>`}<h3>${esc(x.title)}</h3><div class="m">${esc(fmt(x.mem_date))} · ${esc(x.from_name)}</div>${x.photo_path&&x.text?`<p>${esc(x.text)}</p>`:''}</figure>`).join('')+'</div>':'<div class="empty">Henüz anı yok.</div>';
 }
+
+/* Slayt gösterisi: kod girilince kendiliğinden başlar, bitince sayfa açılır */
+let slides=[],si=0,stimer=null,paused=false;
+function buildSlides(){
+  const w=feed.wishes||[],m=feed.memories||[];
+  return[{k:'intro',n:w.length,m:m.length},...w.map(v=>({k:'wish',...v})),...(m.length?[{k:'memhead',n:m.length}]:[]),...m.map(v=>({k:'mem',...v})),{k:'end'}];
+}
+function slideTime(d){if(d.k==='wish')return Math.min(14000,5000+(d.text||'').length*45);if(d.k==='mem')return 7000;return 6000}
+function showSlide(){
+  const d=slides[si],el=$('#slide'),nm=esc(feed.party?.name||'Rabia');
+  let cls='',h='';
+  if(d.k==='intro'){cls='s-coral';h=`<h2>İyi ki doğdun, ${nm}!</h2><p class="lead">Arkadaşların sana ${d.n} not${d.m?' ve '+d.m+' anı':''} bıraktı. Hazırsan başlıyoruz.</p>`}
+  else if(d.k==='wish'){cls='s-'+(COLORS.includes(d.color)?d.color:'pink');h=`<p class="big">${esc(d.text)}</p><div class="who">— ${esc(d.from_name||'Bir arkadaşın')}</div>`}
+  else if(d.k==='memhead'){h=`<div class="kicker">Birlikte</div><h2>Seninle anılarımız</h2><p class="lead">${d.n} anı, eskiden yeniye.</p>`}
+  else if(d.k==='mem'){h=`<div class="kicker">${esc(fmt(d.mem_date))}</div>${d.photo_path?`<img class="pic" src="${esc(photoUrl(d.photo_path))}" alt="${esc(d.title)}">`:`<p class="big">“${esc(d.text||d.title)}”</p>`}<div class="who">${esc(d.title)}</div><p class="lead">${d.photo_path&&d.text?esc(d.text)+' · ':''}${esc(d.from_name)}</p>`}
+  else{cls='s-coral';h=`<h2>Seni çok seviyoruz!</h2><p class="lead">Yeni yaşın kutlu olsun, ${nm}.</p>`}
+  el.className='slide '+cls;el.innerHTML=`<div class="in">${h}</div>`;el.scrollTop=0;
+  const last=si===slides.length-1;
+  $('#shN').textContent=`${si+1} / ${slides.length}`;$('#shP').disabled=si===0;$('#shNx').textContent=last?'Notlarıma git':'İleri ›';$('#shX').hidden=last;$('#shPause').hidden=last;
+  if(d.k==='intro'||d.k==='end')confetti();
+  schedule();
+}
+function schedule(){
+  clearTimeout(stimer);const bar=$('#shProg'),t=slideTime(slides[si]);
+  bar.className='';void bar.offsetWidth;
+  if(si===slides.length-1){bar.style.width='100%';return}
+  bar.style.width='';bar.style.animationDuration=t+'ms';bar.className='run'+(paused?' paused':'');
+  if(!paused)stimer=setTimeout(()=>go(1),t);
+}
+function go(d){if(d>0&&si===slides.length-1){closeShow();return}si=Math.max(0,Math.min(slides.length-1,si+d));showSlide()}
+function openShow(){slides=buildSlides();si=0;paused=false;$('#shPause').textContent='Duraklat';$('#show').classList.add('on');document.body.style.overflow='hidden';showSlide();$('#shNx').focus()}
+function closeShow(){clearTimeout(stimer);$('#show').classList.remove('on');document.body.style.overflow='';openMain();scrollTo(0,0)}
+$('#shNx').addEventListener('click',e=>{e.stopPropagation();go(1)});$('#shP').addEventListener('click',e=>{e.stopPropagation();go(-1)});$('#shX').addEventListener('click',e=>{e.stopPropagation();closeShow()});
+$('#shPause').addEventListener('click',e=>{e.stopPropagation();paused=!paused;$('#shPause').textContent=paused?'Devam':'Duraklat';schedule()});
+$('#slide').addEventListener('click',()=>{if(si<slides.length-1)go(1)});
+document.addEventListener('keydown',e=>{if(!$('#show').classList.contains('on'))return;if(e.key==='Escape')closeShow();if(e.key==='ArrowRight'){e.preventDefault();go(1)}if(e.key==='ArrowLeft')go(-1)});
 
 function show(){const x=photos[pi];if(!x)return;$('#lbImg').src=photoUrl(x.photo_path);$('#lbImg').alt=x.title;$('#lbT').textContent=x.title;$('#lbM').textContent=`${fmt(x.mem_date)} · ${x.from_name}${x.text?' — '+x.text:''}`}
 const close=()=>$('#lb').classList.remove('on');
