@@ -84,6 +84,10 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
 .chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .chip{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%}
 .chip[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.writers{margin:18px 0 0}
+.writers h3{font-size:20px;margin:0 0 10px}
+.wchips{display:flex;flex-wrap:wrap;gap:8px}
+.wchips span{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:800;overflow-wrap:anywhere}
 .wall{columns:260px;column-gap:16px}
 .wish{break-inside:avoid;margin:0 0 16px;border-radius:6px 22px 22px 22px;padding:18px 18px 14px;color:#2b1630;box-shadow:0 6px 0 #00000014;position:relative}
 .wish:nth-child(3n){transform:rotate(-1deg)}.wish:nth-child(3n+1){transform:rotate(.8deg)}
@@ -99,6 +103,7 @@ html{scroll-behavior:smooth;scroll-padding-top:16px}
 <section class="band" id="dilekler"><div class="wrap">
   <h2>Dilek duvarı</h2>
   <p class="muted">Ona söylemek istediğin bir duygu, düşünce ya da dilek bırak. Notunu sadece Rabia okuyabilir. Burada yalnızca kendi yazdıklarını görürsün ve istersen silebilirsin.</p>
+  <div id="writers" class="writers" aria-live="polite"></div>
   <form class="wishform" id="wishForm">
     <textarea id="wText" maxlength="600" placeholder="İyi ki varsın, çünkü…" required></textarea>
     <input id="wFrom" maxlength="40" placeholder="İmzan (ör. Ayşe)" required>
@@ -188,7 +193,7 @@ async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 let color='pink',pending=null,lbList=[],lbI=0,loaded=false,busy=false;
 const mine=ls.get('rb-mine',{});   // kendi eklediklerimizin silme anahtarları
 const my=ls.get('rb-my',{});       // kendi eklediklerimizin kopyası (başkaları okuyamaz)
-let counts={w:0,m:0};
+let counts={w:0,m:0},writers=[];
 const store={party:{name:'Rabia',date:'2026-12-17',surprise:false},wishes:{},memories:{}};
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
@@ -214,7 +219,8 @@ function syncMine(){
 async function load(){
   if(busy)return;busy=true;
   try{
-    const[pa,c]=await Promise.all([api('/rest/v1/party?select=name,bday,surprise&id=eq.1'),rpc('counts',{})]);
+    const[pa,c,wr]=await Promise.all([api('/rest/v1/party?select=name,bday,surprise&id=eq.1'),rpc('counts',{}),rpc('writers',{}).catch(()=>null)]);
+    if(Array.isArray(wr))writers=wr;
     const p=pa&&pa[0];
     if(p)Object.assign(store.party,{name:p.name,date:p.bday,surprise:p.surprise});
     if(c)counts=c;
@@ -291,8 +297,12 @@ function renderHero(){
   $('#hSub').textContent=n||m?`${n} dilek asıldı, ${m} anı paylaşıldı. Her dilek bir mum yaktı.`:'Herkes bir dilek bıraksın, bir anı paylaşsın.';
   renderCount();renderCake(n);
 }
-function renderNoForms(){renderHero();renderAlbum();if(!document.activeElement?.closest('#wishForm'))renderWall()}
-function render(){renderHero();renderWall();renderAlbum()}
+function renderWriters(){
+  const el=$('#writers');
+  el.innerHTML=writers.length?`<h3>Rabia'ya dilek yazanlar (${writers.length})</h3><div class="wchips">${writers.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:'';
+}
+function renderNoForms(){renderHero();renderWriters();renderAlbum();if(!document.activeElement?.closest('#wishForm'))renderWall()}
+function render(){renderHero();renderWriters();renderWall();renderAlbum()}
 function renderChips(){$('#chips').innerHTML=COLORS.map(([k,h])=>`<button type="button" class="chip" style="background:${h}" data-c="${k}" aria-label="Renk: ${k}" aria-pressed="${k===color}"></button>`).join('')}
 
 /* Dilek */
