@@ -62,6 +62,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .out .smoke{animation:smoke 1.6s ease-out forwards}
 @keyframes smoke{0%{opacity:.85;transform:translateY(0) scale(.6)}100%{opacity:0;transform:translateY(-46px) scale(1.6)}}
 #left{margin-top:6px;font-weight:800;font-size:16px;background:#2b163033;border-radius:999px;padding:6px 16px}
+.shakebtn{margin-top:14px;background:#fff;color:#2b1630;min-height:48px}
+.shakebtn[aria-pressed=true]{background:var(--sun)}
 #conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
 </style>
 <div class="scr on" id="cakeScr" role="button" tabindex="0" aria-label="Mumu söndürmek için dokun">
@@ -82,6 +84,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
     <g id="candles"></g>
   </svg>
   <div id="left"></div>
+  <button type="button" id="shakeBtn" class="shakebtn" hidden>Sallayarak söndürmek için dokun</button>
 </div>
 <canvas id="conf"></canvas>
 
@@ -224,19 +227,33 @@ function blow(){
 function blowAll(){
   const n=lit;for(let k=0;k<n;k++)setTimeout(blow,k*90);
 }
+const needsPerm=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
+let motionOK=!needsPerm;   // iPhone'da izin gerekir; diğerlerinde doğrudan çalışır
 function askMotion(){
-  if(motionAsked)return;motionAsked=true;
-  try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function')DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}
+  // iPhone Safari izni yalnızca bir dokunuşun "click" anında verir
+  if(!needsPerm||motionOK||motionAsked)return;
+  motionAsked=true;
+  const b=$('#shakeBtn');
+  DeviceMotionEvent.requestPermission().then(r=>{
+    if(r==='granted'){motionOK=true;b.textContent='Şimdi telefonu salla!';b.setAttribute('aria-pressed','true')}
+    else{b.textContent='İzin verilmedi, ekrana dokunarak söndür';b.disabled=true}
+  }).catch(()=>{motionAsked=false});   // reddedilirse bir sonraki dokunuşta tekrar dener
 }
+if(needsPerm)$('#shakeBtn').hidden=false;
 addEventListener('devicemotion',e=>{
   if(!$('#cakeScr').classList.contains('on')||!lit)return;
-  const a=e.accelerationIncludingGravity||e.acceleration;if(!a||a.x==null||a.y==null||a.z==null)return;
-  const g=Math.hypot(a.x,a.y,a.z);if(g<1)return;           // boş ya da sahte okuma
-  const now=Date.now(),p=prevA;prevA={x:a.x,y:a.y,z:a.z};if(!p)return;
-  const jolt=Math.hypot(a.x-p.x,a.y-p.y,a.z-p.z);          // iki okuma arasındaki ani değişim
-  if(jolt>14){shakeHits=now-lastShake<900?shakeHits+1:1;lastShake=now;if(shakeHits>=2){shakeHits=0;blowAll()}}
+  let m=null;
+  const a=e.acceleration;                                    // yerçekimsiz ivme (iPhone verir)
+  if(a&&a.x!=null&&a.y!=null&&a.z!=null)m=Math.hypot(a.x,a.y,a.z);
+  else{const g=e.accelerationIncludingGravity;if(!g||g.x==null||g.y==null||g.z==null)return;const t=Math.hypot(g.x,g.y,g.z);if(t<1)return;m=Math.abs(t-9.81)}
+  if(m>7){                                                   // sarsıntı tepesi
+    const now=Date.now();if(now-lastShake<110)return;
+    shakeHits=now-lastShake<1200?shakeHits+1:1;lastShake=now;
+    if(shakeHits>=3){shakeHits=0;blowAll()}                  // ~1 saniyede 3 sarsıntı = sallama
+  }
 });
-$('#cakeScr').addEventListener('pointerdown',e=>{e.preventDefault();askMotion();blow()});
+$('#shakeBtn').addEventListener('click',e=>{e.stopPropagation();askMotion()});
+$('#cakeScr').addEventListener('click',e=>{if(e.target.closest('#shakeBtn'))return;askMotion();blow()});
 $('#cakeScr').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();blow()}});
 function confetti(){
   if(RM)return;const c=$('#conf'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight;
