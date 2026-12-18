@@ -93,6 +93,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .top .pre{font-weight:800;font-size:18px;opacity:.9}
 .top h1{font-size:clamp(56px,14vw,120px);color:#fff;margin:4px 0 10px}
 .top p{margin:0 auto;max-width:34ch;font-weight:700;font-size:19px}
+.dl{margin-top:20px;background:var(--plum);color:#fff;font-size:17px;min-height:52px;padding:0 24px}
+.dl:disabled{opacity:.85;cursor:progress}
+.dlnote{margin:10px auto 0!important;font-size:14px!important;font-weight:600!important;opacity:.9;min-height:1em}
 .letters{display:grid;gap:22px;margin-top:22px}
 .letter{border-radius:6px 26px 26px 26px;padding:clamp(20px,4vw,32px);color:#2b1630;box-shadow:0 8px 0 #00000014;animation:in .5s both}
 @keyframes in{from{opacity:0;transform:translateY(14px)}}
@@ -133,6 +136,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   <div class="pre">İyi ki doğdun,</div>
   <h1 class="nm">Rabia</h1>
   <p id="lead"></p>
+  <button type="button" class="dl" id="dlBtn">Notlarımı ve fotoğrafları PDF olarak indir</button>
+  <p class="dlnote" id="dlNote" aria-live="polite"></p>
 </header>
 <section class="band"><div class="wrap">
   <h2>Sana yazılanlar</h2>
@@ -319,6 +324,29 @@ $('#shNx').addEventListener('click',e=>{e.stopPropagation();go(1)});$('#shP').ad
 $('#shPause').addEventListener('click',e=>{e.stopPropagation();paused=!paused;$('#shPause').textContent=paused?'Devam':'Duraklat';schedule()});
 $('#slide').addEventListener('click',()=>{if(si<slides.length-1)go(1)});
 document.addEventListener('keydown',e=>{if(!$('#show').classList.contains('on'))return;if(e.key==='Escape')closeShow();if(e.key==='ArrowRight'){e.preventDefault();go(1)}if(e.key==='ArrowLeft')go(-1)});
+
+/* Notlar + anılar + fotoğraflar: tek PDF */
+let pdfFile=null;
+const touch=matchMedia('(pointer:coarse)').matches;
+function loadKeepsake(){return new Promise((res,rej)=>{if(window.makeKeepsake)return res();const s=document.createElement('script');s.src='/rabia/pdf/keepsake.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function savePdf(){
+  if(touch&&navigator.canShare&&navigator.canShare({files:[pdfFile]})){navigator.share({files:[pdfFile],title:pdfFile.name}).catch(()=>{});return}
+  const u=URL.createObjectURL(pdfFile),a=document.createElement('a');a.href=u;a.download=pdfFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);
+}
+$('#dlBtn').addEventListener('click',async()=>{
+  const b=$('#dlBtn'),note=$('#dlNote');
+  if(pdfFile){savePdf();return}
+  b.disabled=true;b.textContent='Hazırlanıyor…';note.textContent='Fotoğraflar eklendiği için bir dakika kadar sürebilir, sayfayı kapatma.';
+  try{
+    await loadKeepsake();
+    const blob=await window.makeKeepsake(feed,photoUrl,(d,t)=>{b.textContent=t?`Fotoğraflar ekleniyor… ${d} / ${t}`:'Hazırlanıyor…'});
+    const nm=(feed.party?.name||'Rabia').replace(/[^A-Za-z0-9ÇĞİÖŞÜçğıöşü]+/g,'-');
+    pdfFile=new File([blob],`${nm}-dogum-gunu-notlari.pdf`,{type:'application/pdf'});
+    b.disabled=false;b.textContent=touch?'PDF hazır, kaydetmek için dokun':'PDF hazır, tekrar indir';
+    note.textContent=`${(blob.size/1048576).toFixed(1)} MB · ${(feed.wishes||[]).length} not, ${(feed.memories||[]).length} anı`;
+    if(!touch)savePdf();
+  }catch(e){b.disabled=false;b.textContent='Hazırlanamadı, tekrar dene';note.textContent='İnternet bağlantını kontrol edip tekrar dokun.'}
+});
 
 function show(){const x=photos[pi];if(!x)return;$('#lbImg').src=photoUrl(x.photo_path);$('#lbImg').alt=x.title;$('#lbT').textContent=x.title;$('#lbM').textContent=`${fmt(x.mem_date)} · ${x.from_name}${x.text?' — '+x.text:''}`}
 const close=()=>$('#lb').classList.remove('on');
